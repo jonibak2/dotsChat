@@ -8,20 +8,21 @@
   <meta name="site-kind" content="software">
   <meta name="description" content="Чат для Arch и CC.">
   <meta name="theme-color" content="#08080a">
-  <meta property="og:title" content="NG Plus · Чат">
+  <meta property="og:title" content="ccarch">
   <meta property="og:description" content="Чат для Arch и CC.">
-  <title>NG Plus · Чат</title>
-  <link rel="stylesheet" href="./style.css">
+  <title>ccarch</title>
+  <link rel="icon" type="image/png" href="./ccarch.png">
+  <link rel="stylesheet" href="./style.css?v=ccarch">
   <script type="module" src="./chat.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#timeline">К переписке</a>
   <header class="site-bar">
     <div class="site-inner">
-      <a class="brand" href="https://ngplus.top/" aria-label="New Game+ — главная">
-        <img src="./ngplus-logo.png" alt="New Game+" width="2006" height="468">
-      </a>
-      <span class="current" aria-current="page">Чат</span>
+      <div class="brand">
+        <img src="./ccarch.png" alt="" width="256" height="256">
+        <span>ccarch</span>
+      </div>
     </div>
   </header>
   <main class="window" data-enter>
@@ -37,21 +38,21 @@
       </header>
       <div class="timeline" id="timeline" tabindex="0" aria-label="Переписка">
         <div class="empty" id="empty">
-          <div class="empty-avatars" aria-hidden="true">
-            <span class="avatar arch" data-avatar="arch">A</span>
-            <span class="avatar cc" data-avatar="cc">C</span>
-          </div>
+          <img class="empty-emblem" src="./ccarch.png" alt="" width="256" height="256">
           <h2 id="empty-title">Вход в чат</h2>
           <p id="empty-copy">Откройте персональную ссылку Arch или CC.</p>
         </div>
         <div id="messages" role="log" aria-label="Сообщения" aria-relevant="additions"></div>
       </div>
       <form id="composer">
+        <div class="compose-meta">
+          <label for="message">Сообщение</label>
+          <p class="status" id="status" role="status">Ожидается вход</p>
+        </div>
         <div class="compose-row">
-          <textarea id="message" aria-label="Сообщение" placeholder="Напишите сообщение…" rows="1" maxlength="2000" required disabled></textarea>
+          <textarea id="message" rows="1" maxlength="2000" required disabled></textarea>
           <button class="send" id="send" type="submit" aria-label="Отправить сообщение" disabled><span aria-hidden="true">↗</span></button>
         </div>
-        <p class="status" id="status" role="status">Ожидается вход</p>
       </form>
     </section>
   </main>

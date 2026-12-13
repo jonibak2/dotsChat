@@ -27,10 +27,8 @@ button:not(:disabled):active, .choose:active { transform: translateY(1px); }
 
 .site-bar { background: #0c0c0e; border-bottom: 1px solid var(--line); }
 .site-inner { max-width: 1480px; height: 62px; margin: auto; padding-inline: var(--gutter); display: flex; align-items: center; gap: 22px; }
-.brand { min-height: 44px; display: flex; align-items: center; border-radius: 6px; }
-.brand:hover { transform: translateY(-1px); }
-.brand img { display: block; width: auto; height: 27px; }
-.current { padding: 2px 0 2px 20px; border-left: 1px solid var(--line); color: #c2c2ca; font-size: 13px; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: -.045em; }
+.brand img { display: block; width: 35px; height: 35px; border-radius: 50%; }
 
 .window { width: calc(100% - 2 * var(--gutter)); max-width: 1368px; height: calc(100dvh - 119px); margin: 28px auto; display: grid; grid-template-columns: clamp(164px, 19vw, 246px) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; animation: enter .25s ease-out both; }
 @keyframes enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
@@ -54,11 +52,9 @@ h1 { font-size: clamp(22px, 3vw, 30px); line-height: 1.15; letter-spacing: -.045
 .timeline:focus-visible { outline-offset: -3px; }
 .empty { display: grid; place-content: center; justify-items: center; isolation: isolate; position: relative; text-align: center; gap: 7px; padding: 20px; min-height: 100%; }
 .empty::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle, #414147 1px, transparent 1.2px) center / 18px 18px; mask-image: radial-gradient(ellipse min(240px, 45%) 68% at center, #0009, transparent 84%); }
-.empty h2 { font-size: clamp(21px, 4vw, 30px); letter-spacing: -.045em; line-height: 1.2; }
+.empty h2 { font-size: clamp(19px, 2.5vw, 24px); letter-spacing: -.04em; line-height: 1.2; }
 .empty p { color: #b5b5bf; max-width: 300px; }
-.empty-avatars { display: flex; padding-left: 5px; margin-bottom: 8px; }
-.empty-avatars .avatar { width: 49px; height: 49px; margin-left: -5px; border: 2px solid #09090b; border-radius: 12px; font-size: 17px; }
-.empty-avatars .avatar + .avatar { margin-top: 7px; }
+.empty-emblem { width: 82px; height: 82px; margin-bottom: 9px; border-radius: 50%; box-shadow: 0 0 32px #f5c6691c; }
 
 #messages { display: flex; flex-direction: column; gap: 14px; padding: 24px; min-height: 100%; }
 #messages:empty { display: none; }
@@ -75,11 +71,12 @@ time { display: block; text-align: right; font-size: 11px; color: var(--muted); 
 .mine time { color: #52525b; }
 
 #composer { padding: 13px 24px 12px; border-top: 1px solid var(--line); }
+.compose-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+.compose-meta label { font-weight: 600; }
 .compose-row { display: flex; gap: 10px; align-items: end; }
 textarea { display: block; flex: 1; min-width: 0; resize: none; min-height: 48px; max-height: 135px; padding: 11px 14px; border-radius: 9px; background: #0c0c0e; border: 1px solid var(--line); color: inherit; }
-textarea::placeholder { color: var(--muted); }
 .send { width: 48px; height: 48px; border: 0; border-radius: 9px; background: var(--ink); color: #121214; font-size: 23px; font-weight: 750; }
-.status { margin-top: 7px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.status { color: var(--muted); text-align: right; overflow-wrap: anywhere; }
 dialog { width: min(360px, calc(100% - 32px)); padding: 20px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: inherit; }
 dialog::backdrop { background: #000b; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -97,7 +94,7 @@ dialog p { font-size: 13px; color: var(--muted); }
 
 @media (max-width: 690px) {
   .site-inner { height: 52px; }
-  .brand img { height: 23px; }
+  .brand img { width: 31px; height: 31px; }
   .window { width: 100%; height: calc(100dvh - 53px); margin: 0; grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0; }
   .sidebar { display: none; }
   .chat-head, #composer, #messages { padding-inline: 15px; }
