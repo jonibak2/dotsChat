@@ -7,29 +7,40 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="description" content="Чат для Arch и CC.">
-  <meta name="theme-color" content="#121719">
+  <meta name="theme-color" content="#08080a">
+  <meta property="og:title" content="NG Plus · Чат">
+  <meta property="og:description" content="Чат для Arch и CC.">
   <title>NG Plus · Чат</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./chat.mjs"></script>
 </head>
 <body>
+  <a class="skip" href="#timeline">К переписке</a>
+  <header class="site-bar">
+    <div class="site-inner">
+      <a class="brand" href="https://ngplus.top/" aria-label="New Game+ — главная">
+        <img src="./ngplus-logo.png" alt="New Game+" width="2006" height="468">
+      </a>
+      <span class="current" aria-current="page">Чат</span>
+    </div>
+  </header>
   <main class="window" data-enter>
     <aside class="sidebar" aria-label="Участники">
-      <div class="brand"><span class="mark" aria-hidden="true">+</span><strong>NG <span>PLUS</span></strong></div>
-      <div class="room"><span aria-hidden="true">#</span> Общий чат</div>
       <p class="section-label">Участники</p>
       <div class="person"><span class="avatar arch" data-avatar="arch" aria-hidden="true">A</span><strong>Arch</strong></div>
       <div class="person"><span class="avatar cc" data-avatar="cc" aria-hidden="true">C</span><strong>CC</strong></div>
     </aside>
     <section class="chat" aria-labelledby="title">
-      <header>
-        <div class="room-icon" aria-hidden="true">#</div>
+      <header class="chat-head">
         <div class="heading"><h1 id="title">Общий чат</h1><p>Arch <span>·</span> CC</p></div>
         <button class="profile" id="profile" type="button" hidden></button>
       </header>
       <div class="timeline" id="timeline" tabindex="0" aria-label="Переписка">
         <div class="empty" id="empty">
-          <span class="empty-icon" aria-hidden="true"></span>
+          <div class="empty-avatars" aria-hidden="true">
+            <span class="avatar arch" data-avatar="arch">A</span>
+            <span class="avatar cc" data-avatar="cc">C</span>
+          </div>
           <h2 id="empty-title">Вход в чат</h2>
           <p id="empty-copy">Откройте персональную ссылку Arch или CC.</p>
         </div>
