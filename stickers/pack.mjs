@@ -1,0 +1,1 @@
+export const stickerTypes = ["gif","png","gif","png","png","png","png","png","png","png","png","png","png","png","png","png","png","gif","png","png","png","png","png","png","png","gif","gif","png","png","gif","png","png","png","png","gif","png","png","gif","gif","png","png","png","png","png","gif","png","png","png","png"];

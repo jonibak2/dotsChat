@@ -1,3 +1,5 @@
+import { stickerTypes } from "./stickers/pack.mjs";
+
 const people = {
   arch: { name: 'Arch', email: 'arch@ngplus-chat.example' },
   cc: { name: 'CC', email: 'cc@ngplus-chat.example' }
@@ -17,6 +19,7 @@ const timeline = byId('timeline');
 const messages = byId('messages');
 const input = byId('message');
 const send = byId('send');
+const openStickers = byId('open-stickers');
 const attach = byId('attach-photo');
 const photoInput = byId('message-photo');
 const photoDraft = byId('photo-draft');
@@ -79,6 +82,7 @@ function makeAvatar(name) {
 function updateComposer() {
   input.disabled = !role || !loaded || Boolean(accessError);
   attach.disabled = removePhoto.disabled = input.disabled || sending || preparingPhoto;
+  openStickers.disabled = attach.disabled || !connected;
   send.disabled = attach.disabled || !connected || (!input.value.trim() && !attachedPhoto);
   status.textContent = accessError || sendError || (sending ? 'Отправляем…' :
     preparingPhoto ? 'Готовим фото…' :
@@ -97,7 +101,8 @@ function render(snapshot, photoObserver) {
   let previousDay;
   snapshot.forEach((child) => {
     const item = child.val();
-    if (!item || !Object.hasOwn(people, item.author) || (typeof item.text !== 'string' && item.hasPhoto !== true) ||
+    const sticker = Number.isInteger(item?.sticker) && stickerTypes[item.sticker - 1];
+    if (!item || !Object.hasOwn(people, item.author) || (typeof item.text !== 'string' && item.hasPhoto !== true && !sticker) ||
         !Number.isFinite(item.createdAt)) return;
     const date = new Date(item.createdAt);
     if (Number.isNaN(date.getTime())) return;
@@ -124,6 +129,11 @@ function render(snapshot, photoObserver) {
       author.className = 'by';
       author.textContent = people[item.author].name;
       bubble.append(author);
+      if (sticker) {
+        const image = makeSticker(item.sticker);
+        image.className = "message-sticker";
+        bubble.append(image);
+      }
       if (item.hasPhoto === true) {
         const photo = document.createElement('button');
         photo.type = 'button';
@@ -211,6 +221,14 @@ function setAttachment(value) {
   else photoPreview.removeAttribute('src');
 }
 
+function makeSticker(id) {
+  const image = new Image();
+  image.loading = 'lazy';
+  image.src = './stickers/' + id + '.' + stickerTypes[id - 1];
+  image.alt = 'Стикер ' + id;
+  return image;
+}
+
 function bindActions(db, database) {
   const roomRef = database.ref(db, room);
   const chatRef = database.ref(db, room + '/messages');
@@ -267,6 +285,42 @@ function bindActions(db, database) {
       void loadPhoto(entry.target);
     }
   }, { root: timeline, rootMargin: '160px' });
+
+  const stickerPicker = byId('sticker-picker');
+  const stickerGrid = byId('sticker-grid');
+  openStickers.addEventListener('click', () => {
+    if (!stickerGrid.childElementCount) {
+      stickerTypes.forEach((_, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.sticker = index + 1;
+        button.append(makeSticker(index + 1));
+        stickerGrid.append(button);
+      });
+    }
+    stickerPicker.showModal();
+  });
+  stickerGrid.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-sticker]');
+    if (!button || openStickers.disabled) return;
+    stickerPicker.close();
+    sending = true;
+    sendError = '';
+    updateComposer();
+    try {
+      await database.set(database.push(chatRef), {
+        author: role,
+        sticker: Number(button.dataset.sticker),
+        createdAt: database.serverTimestamp()
+      });
+      timeline.scrollTop = timeline.scrollHeight;
+    } catch {
+      sendError = 'Стикер не отправился. Попробуйте ещё раз.';
+    } finally {
+      sending = false;
+      updateComposer();
+    }
+  });
 
   attach.addEventListener('click', () => photoInput.click());
   removePhoto.addEventListener('click', () => {

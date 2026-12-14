@@ -8,7 +8,7 @@
         ],
         "$message": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && !data.exists() && newData.exists() && ((auth.uid === 'YPKPykCnd2O70ewflV2L8hhPyau1' && newData.child('author').val() === 'arch') || (auth.uid === '555qDrgfBDdJ4PTbDjb03mGvF0E2' && newData.child('author').val() === 'cc'))",
-          ".validate": "newData.hasChildren(['author', 'createdAt']) && (newData.child('text').exists() || newData.child('hasPhoto').val() === true)",
+          ".validate": "newData.hasChildren(['author', 'createdAt']) && (newData.child('text').exists() || newData.child('hasPhoto').val() === true || newData.child('sticker').exists())",
           "author": {
             ".validate": "newData.isString()"
           },
@@ -23,6 +23,9 @@
           },
           "$other": {
             ".validate": false
+          },
+          "sticker": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 49"
           }
         }
       },
