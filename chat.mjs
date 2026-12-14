@@ -77,12 +77,12 @@ function makeAvatar(name) {
 }
 
 function updateComposer() {
-  input.disabled = !loaded || Boolean(accessError);
+  input.disabled = !role || !loaded || Boolean(accessError);
   attach.disabled = removePhoto.disabled = input.disabled || sending || preparingPhoto;
   send.disabled = attach.disabled || !connected || (!input.value.trim() && !attachedPhoto);
   status.textContent = accessError || sendError || (sending ? 'Отправляем…' :
     preparingPhoto ? 'Готовим фото…' :
-    !connected ? 'Подключение к Firebase…' : loaded ? 'Подключено' : 'Загружаем переписку…');
+    !connected ? 'Подключение к Firebase…' : loaded ? (role ? 'Подключено' : 'Гость · только просмотр') : 'Загружаем переписку…');
 }
 
 function fitInput() {
@@ -214,10 +214,12 @@ function setAttachment(value) {
 function bindActions(db, database) {
   const roomRef = database.ref(db, room);
   const chatRef = database.ref(db, room + '/messages');
-  const avatarRef = database.ref(db, room + '/avatars/' + role);
-  profile.append(makeAvatar(role), ' ' + people[role].name);
-  profile.setAttribute('aria-label', 'Настроить аватарку ' + people[role].name);
-  profile.hidden = false;
+  const avatarRef = role ? database.ref(db, room + '/avatars/' + role) : null;
+  if (role) {
+    profile.append(makeAvatar(role), ' ' + people[role].name);
+    profile.setAttribute('aria-label', 'Настроить аватарку ' + people[role].name);
+    profile.hidden = false;
+  }
   profile.addEventListener('click', () => {
     byId('avatar-preview').replaceChildren(makeAvatar(role));
     if (!avatarBusy) avatarStatus.textContent = '';
@@ -238,6 +240,9 @@ function bindActions(db, database) {
       image.src = value;
       await image.decode();
       if (!button.isConnected) return;
+      const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight));
+      button.style.width = Math.max(1, Math.round(image.naturalWidth * scale)) + 'px';
+      button.classList.add('photo-ready');
       button.replaceChildren(image);
       button.disabled = false;
       button.addEventListener('click', () => {
@@ -420,7 +425,7 @@ async function start() {
       history.replaceState(null, '', location.pathname + location.search);
     }
     role = Object.keys(people).find((name) => people[name].email === user?.email);
-    if (!role) return;
+    byId('composer').classList.toggle('read-only', !role);
     emptyState('Подключаемся…', 'Загружаем переписку.');
     updateComposer();
     bindActions(database.getDatabase(app), database);

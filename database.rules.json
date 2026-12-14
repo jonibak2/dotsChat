@@ -1,8 +1,8 @@
 {
   "rules": {
     "ngPlusChatV1": {
-      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'password' && (auth.uid === 'YPKPykCnd2O70ewflV2L8hhPyau1' || auth.uid === '555qDrgfBDdJ4PTbDjb03mGvF0E2')",
       "messages": {
+        ".read": true,
         ".indexOn": [
           "createdAt"
         ],
@@ -27,12 +27,14 @@
         }
       },
       "photos": {
+        ".read": true,
         "$photo": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && !data.exists() && newData.exists() && !root.child('ngPlusChatV1/messages').child($photo).exists() && newData.parent().parent().child('messages').child($photo).child('hasPhoto').val() === true && ((auth.uid === 'YPKPykCnd2O70ewflV2L8hhPyau1' && newData.parent().parent().child('messages').child($photo).child('author').val() === 'arch') || (auth.uid === '555qDrgfBDdJ4PTbDjb03mGvF0E2' && newData.parent().parent().child('messages').child($photo).child('author').val() === 'cc'))",
           ".validate": "newData.isString() && newData.val().length <= 600000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/)"
         }
       },
       "avatars": {
+        ".read": true,
         "$role": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && (($role === 'arch' && auth.uid === 'YPKPykCnd2O70ewflV2L8hhPyau1') || ($role === 'cc' && auth.uid === '555qDrgfBDdJ4PTbDjb03mGvF0E2'))",
           ".validate": "newData.isString() && newData.val().length <= 100000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/)"
