@@ -17,6 +17,11 @@ const timeline = byId('timeline');
 const messages = byId('messages');
 const input = byId('message');
 const send = byId('send');
+const attach = byId('attach-photo');
+const photoInput = byId('message-photo');
+const photoDraft = byId('photo-draft');
+const photoPreview = byId('photo-preview');
+const removePhoto = byId('remove-photo');
 const status = byId('status');
 const profile = byId('profile');
 const dialog = byId('avatar-dialog');
@@ -27,12 +32,16 @@ const dayFormat = new Intl.DateTimeFormat('ru', { dateStyle: 'long' });
 const timeFormat = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const avatarPattern = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 const maxAvatarLength = 100000;
+const maxPhotoLength = 600000;
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
 let role;
 let avatars = {};
 let connected = false;
 let loaded = false;
 let sending = false;
+let preparingPhoto = false;
+let attachedPhoto = '';
 let avatarBusy = false;
 let sendError = '';
 let accessError = '';
@@ -69,8 +78,10 @@ function makeAvatar(name) {
 
 function updateComposer() {
   input.disabled = !loaded || Boolean(accessError);
-  send.disabled = input.disabled || !connected || sending || !input.value.trim();
+  attach.disabled = removePhoto.disabled = input.disabled || sending || preparingPhoto;
+  send.disabled = attach.disabled || !connected || (!input.value.trim() && !attachedPhoto);
   status.textContent = accessError || sendError || (sending ? 'Отправляем…' :
+    preparingPhoto ? 'Готовим фото…' :
     !connected ? 'Подключение к Firebase…' : loaded ? 'Подключено' : 'Загружаем переписку…');
 }
 
@@ -79,14 +90,14 @@ function fitInput() {
   input.style.height = Math.min(135, input.scrollHeight + 2) + 'px';
 }
 
-function render(snapshot) {
+function render(snapshot, photoObserver) {
   const follow = !loaded || timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 100;
   const existing = new Map([...messages.children].map((node) => [node.dataset.key, node]));
   const ordered = [];
   let previousDay;
   snapshot.forEach((child) => {
     const item = child.val();
-    if (!item || !Object.hasOwn(people, item.author) || typeof item.text !== 'string' ||
+    if (!item || !Object.hasOwn(people, item.author) || (typeof item.text !== 'string' && item.hasPhoto !== true) ||
         !Number.isFinite(item.createdAt)) return;
     const date = new Date(item.createdAt);
     if (Number.isNaN(date.getTime())) return;
@@ -112,10 +123,24 @@ function render(snapshot) {
       const author = document.createElement('strong');
       author.className = 'by';
       author.textContent = people[item.author].name;
-      const body = document.createElement('p');
-      body.className = 'text';
-      body.textContent = item.text;
-      bubble.append(author, body, document.createElement('time'));
+      bubble.append(author);
+      if (item.hasPhoto === true) {
+        const photo = document.createElement('button');
+        photo.type = 'button';
+        photo.className = 'message-photo';
+        photo.disabled = true;
+        photo.dataset.photo = child.key;
+        photo.textContent = 'Загружаем фото…';
+        bubble.append(photo);
+        photoObserver.observe(photo);
+      }
+      if (item.text) {
+        const body = document.createElement('p');
+        body.className = 'text';
+        body.textContent = item.text;
+        bubble.append(body);
+      }
+      bubble.append(document.createElement('time'));
       entry.append(makeAvatar(item.author), bubble);
     }
     const time = entry.querySelector('time');
@@ -126,7 +151,11 @@ function render(snapshot) {
 
   const desired = new Set(ordered);
   for (const node of existing.values()) {
-    if (!desired.has(node)) node.remove();
+    if (!desired.has(node)) {
+      const photo = node.querySelector('.message-photo');
+      if (photo) photoObserver.unobserve(photo);
+      node.remove();
+    }
   }
   ordered.forEach((node, index) => {
     const current = messages.children[index];
@@ -154,7 +183,36 @@ async function resizeAvatar(file) {
   }
 }
 
+async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    for (const maxSide of [1200, 900, 640]) {
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const value = canvas.toDataURL('image/jpeg', .8);
+      if (value.length <= maxPhotoLength && avatarPattern.test(value)) return value;
+    }
+    throw new Error('Photo too large');
+  } finally {
+    bitmap.close();
+  }
+}
+
+function setAttachment(value) {
+  attachedPhoto = value;
+  photoDraft.hidden = !value;
+  if (value) photoPreview.src = value;
+  else photoPreview.removeAttribute('src');
+}
+
 function bindActions(db, database) {
+  const roomRef = database.ref(db, room);
   const chatRef = database.ref(db, room + '/messages');
   const avatarRef = database.ref(db, room + '/avatars/' + role);
   profile.append(makeAvatar(role), ' ' + people[role].name);
@@ -164,6 +222,74 @@ function bindActions(db, database) {
     byId('avatar-preview').replaceChildren(makeAvatar(role));
     if (!avatarBusy) avatarStatus.textContent = '';
     dialog.showModal();
+  });
+
+  const photoViewer = byId('photo-viewer');
+  const fullPhoto = byId('full-photo');
+  photoViewer.addEventListener('close', () => fullPhoto.removeAttribute('src'));
+
+  async function loadPhoto(button) {
+    try {
+      const snapshot = await database.get(database.child(roomRef, 'photos/' + button.dataset.photo));
+      const value = snapshot.val();
+      if (typeof value !== 'string' || value.length > maxPhotoLength || !avatarPattern.test(value)) throw new Error('Invalid photo');
+      const image = new Image();
+      image.alt = 'Открыть фото';
+      image.src = value;
+      await image.decode();
+      if (!button.isConnected) return;
+      button.replaceChildren(image);
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        fullPhoto.src = value;
+        photoViewer.showModal();
+      });
+    } catch {
+      button.textContent = 'Повторить загрузку фото';
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        button.disabled = true;
+        button.textContent = 'Загружаем фото…';
+        void loadPhoto(button);
+      }, { once: true });
+    }
+  }
+
+  const photoObserver = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      void loadPhoto(entry.target);
+    }
+  }, { root: timeline, rootMargin: '160px' });
+
+  attach.addEventListener('click', () => photoInput.click());
+  removePhoto.addEventListener('click', () => {
+    setAttachment('');
+    sendError = '';
+    updateComposer();
+    attach.focus();
+  });
+  photoInput.addEventListener('change', async () => {
+    const [file] = photoInput.files;
+    photoInput.value = '';
+    if (!file || attach.disabled) return;
+    if (!imageTypes.includes(file.type) || file.size > 15 * 1024 * 1024) {
+      sendError = 'Выберите JPEG, PNG или WebP до 15 МБ.';
+      updateComposer();
+      return;
+    }
+    preparingPhoto = true;
+    sendError = '';
+    updateComposer();
+    try {
+      setAttachment(await preparePhoto(file));
+    } catch {
+      sendError = 'Не удалось открыть фото. Попробуйте другой файл.';
+    } finally {
+      preparingPhoto = false;
+      updateComposer();
+    }
   });
 
   input.addEventListener('input', () => {
@@ -180,13 +306,20 @@ function bindActions(db, database) {
   byId('composer').addEventListener('submit', async (event) => {
     event.preventDefault();
     const text = input.value.trim();
-    if (send.disabled || !text) return;
+    if (send.disabled) return;
     const draft = input.value;
     sending = true;
     sendError = '';
     updateComposer();
     try {
-      await database.set(database.push(chatRef), { author: role, text, createdAt: database.serverTimestamp() });
+      const key = database.push(chatRef).key;
+      const message = { author: role, createdAt: database.serverTimestamp() };
+      if (text) message.text = text;
+      if (attachedPhoto) message.hasPhoto = true;
+      const updates = { ['messages/' + key]: message };
+      if (attachedPhoto) updates['photos/' + key] = attachedPhoto;
+      await database.update(roomRef, updates);
+      setAttachment('');
       if (input.value === draft) input.value = '';
       fitInput();
       timeline.scrollTop = timeline.scrollHeight;
@@ -224,7 +357,7 @@ function bindActions(db, database) {
     const [file] = fileInput.files;
     fileInput.value = '';
     if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    if (!imageTypes.includes(file.type) || file.size > 10 * 1024 * 1024) {
       avatarStatus.textContent = 'Выберите JPEG, PNG или WebP до 10 МБ.';
       return;
     }
@@ -247,7 +380,7 @@ function bindActions(db, database) {
     for (const element of document.querySelectorAll('[data-avatar]')) setAvatar(element, element.dataset.avatar);
   }, denied);
   database.onValue(database.query(chatRef, database.orderByChild('createdAt'), database.limitToLast(200)), (snapshot) => {
-    render(snapshot);
+    render(snapshot, photoObserver);
     loaded = true;
     updateComposer();
   }, denied);

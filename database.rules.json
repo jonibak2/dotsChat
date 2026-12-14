@@ -8,7 +8,7 @@
         ],
         "$message": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && !data.exists() && newData.exists() && ((auth.uid === 'YPKPykCnd2O70ewflV2L8hhPyau1' && newData.child('author').val() === 'arch') || (auth.uid === '555qDrgfBDdJ4PTbDjb03mGvF0E2' && newData.child('author').val() === 'cc'))",
-          ".validate": "newData.hasChildren(['author', 'text', 'createdAt'])",
+          ".validate": "newData.hasChildren(['author', 'createdAt']) && (newData.child('text').exists() || newData.child('hasPhoto').val() === true)",
           "author": {
             ".validate": "newData.isString()"
           },
@@ -18,9 +18,18 @@
           "createdAt": {
             ".validate": "newData.isNumber() && newData.val() === now"
           },
+          "hasPhoto": {
+            ".validate": "newData.val() === true && newData.parent().parent().parent().child('photos').child($message).exists()"
+          },
           "$other": {
             ".validate": false
           }
+        }
+      },
+      "photos": {
+        "$photo": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && !data.exists() && newData.exists() && !root.child('ngPlusChatV1/messages').child($photo).exists() && newData.parent().parent().child('messages').child($photo).child('hasPhoto').val() === true && ((auth.uid === 'YPKPykCnd2O70ewflV2L8hhPyau1' && newData.parent().parent().child('messages').child($photo).child('author').val() === 'arch') || (auth.uid === '555qDrgfBDdJ4PTbDjb03mGvF0E2' && newData.parent().parent().child('messages').child($photo).child('author').val() === 'cc'))",
+          ".validate": "newData.isString() && newData.val().length <= 600000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/)"
         }
       },
       "avatars": {
