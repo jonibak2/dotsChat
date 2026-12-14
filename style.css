@@ -121,9 +121,11 @@ dialog p { font-size: 13px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-.sticker-toggle { font-size: 24px; }
+.control-icon { display: block; pointer-events: none; }
+.attach .control-icon, .close .control-icon { filter: invert(1); }
+.send, .close { display: grid; place-items: center; }
 #sticker-picker { width: min(440px, calc(100% - 24px)); }
 .sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(65px, 1fr)); gap: 8px; max-height: 55dvh; overflow: auto; margin-top: 12px; padding: 5px; }
 .sticker-grid button { background: var(--control); border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 1; padding: 4px; min-width: 0; }
 .sticker-grid img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.message-sticker { display: block; width: min(150px, 100%); aspect-ratio: 1; object-fit: contain; margin-block: 4px; }
+.message-sticker { display: block; width: 150px; max-width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; margin-block: 4px; }
